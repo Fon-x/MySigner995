@@ -1,0 +1,32 @@
+name: MySigner
+options:
+  bundleIdPrefix: com.mysigner
+  deploymentTarget:
+    iOS: "15.0"
+
+packages:
+  ZIPFoundation:
+    url: https://github.com
+    from: 0.9.19
+  ZSign:
+    url: https://github.com
+    branch: main
+
+targets:
+  MySigner:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mysigner.app
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_CFBundleDisplayName: MySigner
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
+    dependencies:
+      - package: ZIPFoundation
+      - package: ZSign
