@@ -25,6 +25,8 @@ struct DialerStudioView: View {
     @AppStorage("dialer_button_shape") private var buttonShapeRaw = PasscodeButtonShape.circle.rawValue
     @AppStorage("dialer_call_icon") private var callIconRaw = DialerCallIcon.phone.rawValue
     @AppStorage("dialer_show_letters") private var showClassicLetters = false
+    @AppStorage("dialer_mono_font") private var useMonoFont = false
+    @AppStorage("dialer_glow") private var glowLevel: Double = 0.5
     @State private var phoneNumber = ""
     @State private var themeName = "MyDialerTheme"
     @State private var exportedURL: URL?
@@ -50,10 +52,53 @@ struct DialerStudioView: View {
             ZStack {
                 LiquidGlassBackground(accent: accent, isGlass: glass)
                 ScrollView {
-                    VStack(spacing: 14) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        // Маркет пресетов звонилки
+                        Text("МАРКЕТ ЗАГОТОВОК ЗВОНИЛКИ")
+                            .font(.caption).fontWeight(.bold).foregroundColor(accent.opacity(0.85))
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 10) {
+                                dialPresetChip("Тактический Квадрат", icon: "shield.fill", accent: accent, glass: glass) {
+                                    iconStyleRaw = PasscodeIconStyle.shield.rawValue
+                                    buttonShapeRaw = PasscodeButtonShape.roundedSquare.rawValue
+                                    callIconRaw = DialerCallIcon.bolt.rawValue
+                                    showClassicLetters = false
+                                    useMonoFont = true
+                                    glowLevel = 0.85
+                                    themeName = "TacticalDialer"
+                                }
+                                dialPresetChip("Огненный Вызов", icon: "flame.fill", accent: accent, glass: glass) {
+                                    iconStyleRaw = PasscodeIconStyle.flame.rawValue
+                                    buttonShapeRaw = PasscodeButtonShape.capsule.rawValue
+                                    callIconRaw = DialerCallIcon.flame.rawValue
+                                    showClassicLetters = false
+                                    useMonoFont = false
+                                    glowLevel = 1.0
+                                    themeName = "FlameDialer"
+                                }
+                                dialPresetChip("Королевский VIP", icon: "crown.fill", accent: accent, glass: glass) {
+                                    iconStyleRaw = PasscodeIconStyle.crown.rawValue
+                                    buttonShapeRaw = PasscodeButtonShape.circle.rawValue
+                                    callIconRaw = DialerCallIcon.crown.rawValue
+                                    showClassicLetters = false
+                                    useMonoFont = false
+                                    glowLevel = 0.7
+                                    themeName = "RoyalDialer"
+                                }
+                                dialPresetChip("Классика iOS", icon: "phone.fill", accent: accent, glass: glass) {
+                                    buttonShapeRaw = PasscodeButtonShape.circle.rawValue
+                                    callIconRaw = DialerCallIcon.phone.rawValue
+                                    showClassicLetters = true
+                                    useMonoFont = false
+                                    glowLevel = 0.2
+                                    themeName = "ClassicGlassDialer"
+                                }
+                            }
+                        }
+
                         HStack {
                             Text(phoneNumber.isEmpty ? "Набери номер" : phoneNumber)
-                                .font(.title2).fontWeight(.bold)
+                                .font(.system(size: 24, weight: .bold, design: useMonoFont ? .monospaced : .rounded))
                                 .foregroundColor(phoneNumber.isEmpty ? .white.opacity(0.35) : .white)
                                 .lineLimit(1)
                             Spacer()
@@ -71,7 +116,9 @@ struct DialerStudioView: View {
                                     if phoneNumber.count < 18 { phoneNumber.append(item.digit) }
                                 } label: {
                                     VStack(spacing: 2) {
-                                        Text(item.digit).font(.title2).fontWeight(.bold).foregroundColor(.white)
+                                        Text(item.digit)
+                                            .font(.system(size: 24, weight: .bold, design: useMonoFont ? .monospaced : .rounded))
+                                            .foregroundColor(.white)
                                         if showClassicLetters {
                                             Text(item.letters.isEmpty ? " " : item.letters).font(.system(size: 9, weight: .semibold)).foregroundColor(accent)
                                         } else {
@@ -80,98 +127,47 @@ struct DialerStudioView: View {
                                     }
                                     .frame(width: 72, height: 72)
                                     .liquidGlass(accent: accent, enabled: glass, radius: shape.cornerRadius)
+                                    .shadow(color: accent.opacity(glowLevel * 0.4), radius: 8)
                                 }
                             }
                         }
                         .padding(.horizontal, 24)
 
-                        Button {
-                            let clean = phoneNumber.filter { "0123456789+*#".contains($0) }
-                            if !clean.isEmpty, let url = URL(string: "tel://\(clean)") { openURL(url) }
-                        } label: {
-                            Image(systemName: callIcon.symbol)
-                                .font(.title2).foregroundColor(btnText)
-                                .frame(width: 72, height: 72).background(accent)
-                                .clipShape(RoundedRectangle(cornerRadius: shape.cornerRadius, style: .continuous))
+                        HStack {
+                            Spacer()
+                            Button {
+                                let clean = phoneNumber.filter { "0123456789+*#".contains($0) }
+                                if !clean.isEmpty, let url = URL(string: "tel://\(clean)") { openURL(url) }
+                            } label: {
+                                Image(systemName: callIcon.symbol)
+                                    .font(.title2).foregroundColor(btnText)
+                                    .frame(width: 72, height: 72).background(accent)
+                                    .clipShape(RoundedRectangle(cornerRadius: shape.cornerRadius, style: .continuous))
+                                    .shadow(color: accent.opacity(glowLevel * 0.7), radius: 12)
+                            }
+                            Spacer()
                         }
 
                         VStack(alignment: .leading, spacing: 12) {
                             Toggle("Буквы (ABC) вместо иконок", isOn: $showClassicLetters).tint(accent).foregroundColor(.white)
+                            Toggle("Хакерский шрифт цифр (Mono)", isOn: $useMonoFont).tint(accent).foregroundColor(.white)
+
                             if !showClassicLetters {
-                                Picker("Иконки", selection: $iconStyleRaw) {
-                                    ForEach(PasscodeIconStyle.allCases) { item in Text(item.rawValue).tag(item.rawValue) }
+                                HStack {
+                                    Text("Иконка клавиш").foregroundColor(.white)
+                                    Spacer()
+                                    Picker("Иконки", selection: $iconStyleRaw) {
+                                        ForEach(PasscodeIconStyle.allCases) { item in Text(item.rawValue).tag(item.rawValue) }
+                                    }
+                                    .tint(accent)
                                 }
-                                .pickerStyle(.segmented)
                             }
+
                             Picker("Форма", selection: $buttonShapeRaw) {
                                 ForEach(PasscodeButtonShape.allCases) { item in Text(item.rawValue).tag(item.rawValue) }
                             }
                             .pickerStyle(.segmented)
+
                             Picker("Вызов", selection: $callIconRaw) {
                                 ForEach(DialerCallIcon.allCases) { item in Text(item.rawValue).tag(item.rawValue) }
                             }
-                            .pickerStyle(.segmented)
-
-                            TextField("Название темы (.dialthm)", text: $themeName)
-                                .padding(10).background(Color.white.opacity(0.08)).cornerRadius(10).foregroundColor(.white)
-
-                            Button("СКАЧАТЬ ТЕМУ ЗВОНИЛКИ (.DIALTHM)", action: exportDialerTheme)
-                                .font(.caption).fontWeight(.bold).foregroundColor(btnText)
-                                .frame(maxWidth: .infinity).padding(13).background(accent).cornerRadius(12)
-
-                            if !statusText.isEmpty { Text(statusText).font(.caption).foregroundColor(accent) }
-                            if let exportedURL {
-                                ShareLink(item: exportedURL) {
-                                    Label("СОХРАНИТЬ В «ФАЙЛЫ»", systemImage: "square.and.arrow.up")
-                                        .font(.caption).fontWeight(.bold).foregroundColor(btnText)
-                                        .frame(maxWidth: .infinity).padding(13).background(accent).cornerRadius(12)
-                                }
-                            }
-                        }
-                        .padding().liquidGlass(accent: accent, enabled: glass)
-                    }
-                    .padding()
-                }
-            }
-            .navigationTitle("Звонилка")
-            .preferredColorScheme(.dark)
-        }
-    }
-
-    @MainActor
-    private func exportDialerTheme() {
-        let accent = themeManager.current.accentColor
-        let glass = themeManager.isLiquidGlassEnabled
-        let style = PasscodeIconStyle(rawValue: iconStyleRaw) ?? .bolt
-        let shape = PasscodeButtonShape(rawValue: buttonShapeRaw) ?? .circle
-        let fm = FileManager.default
-        let dir = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("DialerTheme")
-        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
-
-        for item in keys {
-            let keyView = VStack(spacing: 4) {
-                Text(item.digit).font(.system(size: 56, weight: .bold, design: .rounded)).foregroundColor(.white)
-                Image(systemName: style.filledSymbol).font(.system(size: 22)).foregroundColor(accent)
-            }
-            .frame(width: 220, height: 220)
-            .background(RoundedRectangle(cornerRadius: shape.cornerRadius * 2.8, style: .continuous).fill(glass ? accent.opacity(0.22) : Color.white.opacity(0.12)))
-            .overlay(RoundedRectangle(cornerRadius: shape.cornerRadius * 2.8, style: .continuous).stroke(accent, lineWidth: 4))
-
-            let renderer = ImageRenderer(content: keyView)
-            renderer.scale = 1.0
-            let safeName = item.digit == "*" ? "star" : (item.digit == "#" ? "hash" : item.digit)
-            if let img = renderer.uiImage, let data = img.pngData() {
-                try? data.write(to: dir.appendingPathComponent("dialer_\(safeName).png"))
-            }
-        }
-
-        let cleanName = themeName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "MyDialerTheme" : themeName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let docs = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let fileName = cleanName.replacingOccurrences(of: " ", with: "_")
-        let out = docs.appendingPathComponent("\(fileName).dialthm")
-        try? fm.removeItem(at: out)
-        try? fm.zipItem(at: dir, to: out, shouldKeepParent: false)
-        exportedURL = out
-        statusText = "Файл \(fileName).dialthm готов! Нажми кнопку ниже для сохранения в «Файлы»."
-    }
-}
