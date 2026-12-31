@@ -17,6 +17,8 @@ struct MySignerApp: App {
                             .tabItem { Label("Сайнер", systemImage: "signature") }
                         WallpaperStudioView()
                             .tabItem { Label("Студия обоев", systemImage: "sparkles.rectangle.stack") }
+                        PasscodeStudioView()
+                            .tabItem { Label("Пароль", systemImage: "lock.shield.fill") }
                         SettingsView()
                             .tabItem { Label("Настройки", systemImage: "slider.horizontal.3") }
                     }
