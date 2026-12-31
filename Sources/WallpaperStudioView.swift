@@ -6,38 +6,26 @@ import ZIPFoundation
 
 struct WallpaperLayerItem: Identifiable {
     let id = UUID()
-    var type: LayerType
-    var text: String = "MySigner"
-    var symbolName: String = "sparkles"
-    var color: Color = .white
-    var fontSize: CGFloat = 32
+    var title: String
+    var symbol: String
+    var color: Color
     var offsetX: CGFloat = 0
     var offsetY: CGFloat = 0
     var scale: CGFloat = 1.0
-
-    enum LayerType: String, CaseIterable {
-        case clock = "Часы"
-        case text = "Текст"
-        case sticker = "Иконка"
-    }
 }
 
 struct WallpaperStudioView: View {
     @EnvironmentObject var themeManager: ThemeManager
-    @State private var selectedVideoItem: PhotosPickerItem?
+    @State private var videoItem: PhotosPickerItem?
     @State private var videoURL: URL?
     @State private var player: AVPlayer?
-    @State private var bgColorTop: Color = Color(red: 0.08, green: 0.05, blue: 0.18)
-    @State private var bgColorBottom: Color = Color(red: 0.02, green: 0.18, blue: 0.25)
     @State private var layers: [WallpaperLayerItem] = [
-        WallpaperLayerItem(type: .clock, fontSize: 64, offsetY: -130),
-        WallpaperLayerItem(type: .text, text: "iOS 27 • CUSTOM", color: .cyan, fontSize: 16, offsetY: -75),
-        WallpaperLayerItem(type: .sticker, symbolName: "bolt.shield.fill", color: .green, fontSize: 40, offsetY: 120)
+        WallpaperLayerItem(title: "09:41", symbol: "", color: .white, offsetY: -120, scale: 1.5),
+        WallpaperLayerItem(title: "iOS 27", symbol: "bolt.shield.fill", color: .cyan, offsetY: 110, scale: 1.0)
     ]
-    @State private var selectedLayerID: UUID?
-    @State private var isExporting = false
-    @State private var statusText = "Настрой слои и нажми «Собрать обои»"
-    @State private var exportedTendiesURL: URL?
+    @State private var selectedID: UUID?
+    @State private var statusText = "Настрой слои и нажми «Собрать»"
+    @State private var tendiesURL: URL?
 
     var body: some View {
         let accent = themeManager.current.accentColor
@@ -49,8 +37,101 @@ struct WallpaperStudioView: View {
                 LiquidGlassBackground(accent: accent, isGlass: glass)
                 ScrollView {
                     VStack(spacing: 16) {
-                        previewBox(accent: accent)
-                        controlsBox(accent: accent, btnText: btnText, glass: glass)
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 30)
+                                .fill(LinearGradient(colors: [.black, accent.opacity(0.35)], startPoint: .top, endPoint: .bottom))
+                            if let player {
+                                VideoPlayer(player: player)
+                                    .disabled(true)
+                                    .aspectRatio(contentMode: .fill)
+                                    .frame(width: 220, height: 440)
+                                    .clipShape(RoundedRectangle(cornerRadius: 30))
+                            }
+                            ForEach($layers) { $item in
+                                HStack(spacing: 6) {
+                                    if !item.symbol.isEmpty { Image(systemName: item.symbol) }
+                                    if !item.title.isEmpty { Text(item.title).fontWeight(.bold) }
+                                }
+                                .font(.title)
+                                .foregroundColor(item.color)
+                                .scaleEffect(item.scale)
+                                .offset(x: item.offsetX, y: item.offsetY)
+                                .gesture(DragGesture().onChanged { v in
+                                    selectedID = item.id
+                                    item.offsetX += v.translation.width * 0.2
+                                    item.offsetY += v.translation.height * 0.2
+                                })
+                                .onTapGesture { selectedID = item.id }
+                            }
+                        }
+                        .frame(width: 220, height: 440)
+                        .overlay(RoundedRectangle(cornerRadius: 30).stroke(accent, lineWidth: 2))
+
+                        HStack {
+                            PhotosPicker(selection: $videoItem, matching: .videos) {
+                                Text(videoURL == nil ? "Выбрать видео" : "Сменить видео")
+                                    .foregroundColor(.white)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(12)
+                                    .liquidGlass(accent: accent, enabled: glass, radius: 12)
+                            }
+                            .onChange(of: videoItem) { newItem in loadVideo(newItem) }
+
+                            Button("+ Слой") {
+                                let newItem = WallpaperLayerItem(title: "CUSTOM", symbol: "flame.fill", color: accent)
+                                layers.append(newItem)
+                                selectedID = newItem.id
+                            }
+                            .fontWeight(.bold)
+                            .foregroundColor(btnText)
+                            .padding(12)
+                            .background(accent)
+                            .cornerRadius(12)
+                        }
+                        .padding(.horizontal)
+
+                        if let idx = layers.firstIndex(where: { $0.id == selectedID }) {
+                            VStack(spacing: 10) {
+                                TextField("Текст", text: $layers[idx].title)
+                                    .textFieldStyle(.roundedBorder)
+                                HStack {
+                                    ColorPicker("Цвет", selection: $layers[idx].color).foregroundColor(.white)
+                                    Slider(value: $layers[idx].scale, in: 0.5...2.5).tint(accent)
+                                    Button(role: .destructive) { layers.remove(at: idx); selectedID = nil } label: {
+                                        Image(systemName: "trash")
+                                    }
+                                }
+                            }
+                            .padding()
+                            .liquidGlass(accent: accent, enabled: glass, radius: 14)
+                            .padding(.horizontal)
+                        }
+
+                        Button(action: buildTendies) {
+                            Text("СОБРАТЬ .TENDIES ДЛЯ POCKET POSTER")
+                                .fontWeight(.bold)
+                                .foregroundColor(btnText)
+                                .frame(maxWidth: .infinity)
+                                .padding()
+                                .background(accent)
+                                .cornerRadius(14)
+                        }
+                        .padding(.horizontal)
+
+                        Text(statusText).font(.footnote).foregroundColor(.white.opacity(0.75))
+
+                        if let tendiesURL {
+                            ShareLink(item: tendiesURL) {
+                                Text("ОТКРЫТЬ В POCKET POSTER")
+                                    .fontWeight(.bold)
+                                    .foregroundColor(btnText)
+                                    .frame(maxWidth: .infinity)
+                                    .padding()
+                                    .background(accent)
+                                    .cornerRadius(14)
+                            }
+                            .padding(.horizontal)
+                        }
                     }
                     .padding(.vertical)
                 }
@@ -60,168 +141,39 @@ struct WallpaperStudioView: View {
         }
     }
 
-    @ViewBuilder
-    private func previewBox(accent: Color) -> some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 32)
-                .fill(LinearGradient(colors: [bgColorTop, bgColorBottom], startPoint: .topLeading, endPoint: .bottomTrailing))
-
-            if let player = player {
-                VideoPlayer(player: player)
-                    .disabled(true)
-                    .aspectRatio(contentMode: .fill)
-                    .frame(width: 230, height: 460)
-                    .clipShape(RoundedRectangle(cornerRadius: 32))
-            }
-
-            ForEach($layers) { $layer in
-                layerView(layer: layer)
-                    .scaleEffect(layer.scale)
-                    .offset(x: layer.offsetX, y: layer.offsetY)
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(selectedLayerID == layer.id ? accent : Color.clear, lineWidth: 1.5))
-                    .gesture(DragGesture().onChanged { val in
-                        selectedLayerID = layer.id
-                        layer.offsetX += val.translation.width * 0.2
-                        layer.offsetY += val.translation.height * 0.2
-                    })
-                    .onTapGesture { selectedLayerID = layer.id }
-            }
-        }
-        .frame(width: 230, height: 460)
-        .overlay(RoundedRectangle(cornerRadius: 32).stroke(accent.opacity(0.45), lineWidth: 2))
-    }
-
-    @ViewBuilder
-    private func controlsBox(accent: Color, btnText: Color, glass: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                PhotosPicker(selection: $selectedVideoItem, matching: .videos) {
-                    Label(videoURL == nil ? "Выбрать видео" : "Сменить видео", systemImage: "film.stack")
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(12)
-                        .liquidGlass(accent: accent, enabled: glass, radius: 12)
-                }
-                .onChange(of: selectedVideoItem) { newItem in loadSelectedVideo(item: newItem) }
-
-                Menu {
-                    Button("Добавить текст") {
-                        let newL = WallpaperLayerItem(type: .text, text: "НОВЫЙ СЛОЙ", color: .white, fontSize: 22)
-                        layers.append(newL)
-                        selectedLayerID = newL.id
-                    }
-                    Button("Добавить иконку") {
-                        let newL = WallpaperLayerItem(type: .sticker, symbolName: "flame.fill", color: .orange, fontSize: 38)
-                        layers.append(newL)
-                        selectedLayerID = newL.id
-                    }
-                    Button("Добавить часы") {
-                        let newL = WallpaperLayerItem(type: .clock, fontSize: 54)
-                        layers.append(newL)
-                        selectedLayerID = newL.id
-                    }
-                } label: {
-                    Label("+ Слой", systemImage: "square.stack.3d.up.fill")
-                        .foregroundColor(btnText)
-                        .fontWeight(.bold)
-                        .padding(12)
-                        .background(accent)
-                        .cornerRadius(12)
-                }
-            }
-
-            if let index = layers.firstIndex(where: { $0.id == selectedLayerID }) {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Text("Слой: \(layers[index].type.rawValue)").font(.headline).foregroundColor(.white)
-                        Spacer()
-                        Button(role: .destructive) {
-                            layers.remove(at: index)
-                            selectedLayerID = nil
-                        } label: { Image(systemName: "trash") }
-                    }
-                    if layers[index].type == .text {
-                        TextField("Текст слоя", text: $layers[index].text).textFieldStyle(.roundedBorder)
-                    }
-                    if layers[index].type == .sticker {
-                        Picker("Иконка", selection: $layers[index].symbolName) {
-                            Text("Молния").tag("bolt.shield.fill")
-                            Text("Огонь").tag("flame.fill")
-                            Text("Звезда").tag("star.fill")
-                            Text("Сердце").tag("heart.fill")
-                            Text("Корона").tag("crown.fill")
-                        }
-                        .pickerStyle(.segmented)
-                    }
-                    HStack {
-                        ColorPicker("Цвет", selection: $layers[index].color).foregroundColor(.white)
-                        Spacer()
-                        Text("Размер").foregroundColor(.white)
-                        Slider(value: $layers[index].scale, in: 0.5...2.2).tint(accent).frame(width: 110)
-                    }
-                }
-                .padding()
-                .liquidGlass(accent: accent, enabled: glass, radius: 16)
-            } else {
-                HStack {
-                    ColorPicker("Верх фона", selection: $bgColorTop).foregroundColor(.white)
-                    ColorPicker("Низ фона", selection: $bgColorBottom).foregroundColor(.white)
-                }
-                .padding()
-                .liquidGlass(accent: accent, enabled: glass, radius: 16)
-            }
-
-            Button(action: exportForPocketPoster) {
-                HStack {
-                    Spacer()
-                    if isExporting { ProgressView().tint(btnText).padding(.trailing, 6) }
-                    Text(isExporting ? "СОБИРАЕМ..." : "СОБРАТЬ .TENDIES ДЛЯ POCKET POSTER")
-                        .fontWeight(.bold)
-                        .foregroundColor(btnText)
-                    Spacer()
-                }
-                .padding()
-                .background(accent)
-                .cornerRadius(14)
-            }
-            .disabled(isExporting)
-
-            Text(statusText).font(.footnote).foregroundColor(.white.opacity(0.75))
-
-            if let tendiesURL = exportedTendiesURL {
-                ShareLink(item: tendiesURL) {
-                    Label("ОТКРЫТЬ В POCKET POSTER (.TENDIES)", systemImage: "paperplane.fill")
-                        .fontWeight(.bold)
-                        .foregroundColor(btnText)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(accent)
-                        .cornerRadius(14)
-                }
-            }
-        }
-        .padding(.horizontal)
-    }
-
-    @ViewBuilder
-    private func layerView(layer: WallpaperLayerItem) -> some View {
-        switch layer.type {
-        case .clock:
-            Text("09:41").font(.system(size: layer.fontSize, weight: .bold, design: .rounded)).foregroundColor(layer.color).shadow(radius: 4)
-        case .text:
-            Text(layer.text).font(.system(size: layer.fontSize, weight: .semibold, design: .monospaced)).foregroundColor(layer.color).shadow(radius: 3)
-        case .sticker:
-            Image(systemName: layer.symbolName).font(.system(size: layer.fontSize)).foregroundColor(layer.color).shadow(radius: 4)
-        }
-    }
-
-    private func loadSelectedVideo(item: PhotosPickerItem?) {
-        guard let item = item else { return }
+    private func loadVideo(_ item: PhotosPickerItem?) {
+        guard let item else { return }
         Task {
             if let data = try? await item.loadTransferable(type: Data.self) {
-                let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent("bg_video.mp4")
-                try? data.write(to: tempURL)
+                let url = FileManager.default.temporaryDirectory.appendingPathComponent("wall.mp4")
+                try? data.write(to: url)
                 await MainActor.run {
-                    self.videoURL = tempURL
-                    let avPlayer = AVPlayer(url: tempURL)
+                    videoURL = url
+                    let p = AVPlayer(url: url)
+                    p.isMuted = true
+                    p.play()
+                    player = p
+                }
+            }
+        }
+    }
 
+    private func buildTendies() {
+        Task {
+            do {
+                let fm = FileManager.default
+                let dir = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("Custom.poster")
+                try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+                if let vid = videoURL { try fm.copyItem(at: vid, to: dir.appendingPathComponent("wallpaper.mp4")) }
+                let plist = try PropertyListSerialization.data(fromPropertyList: ["Generator": "MySigner", "Layers": layers.count], format: .xml, options: 0)
+                try plist.write(to: dir.appendingPathComponent("Wallpaper.plist"))
+                let out = fm.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Wallpaper_\(Int(Date().timeIntervalSince1970)).tendies")
+                try? fm.removeItem(at: out)
+                try fm.zipItem(at: dir, to: out, shouldKeepParent: true)
+                await MainActor.run { tendiesURL = out; statusText = "Готово! Отправляй в Pocket Poster." }
+            } catch {
+                await MainActor.run { statusText = "Ошибка: \(error.localizedDescription)" }
+            }
+        }
+    }
+}
