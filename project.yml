@@ -6,10 +6,10 @@ options:
 
 packages:
   ZIPFoundation:
-    url: https://github.com
+    url: https://github.com/weichsel/ZIPFoundation.git
     from: 0.9.19
   ZsignSwift:
-    url: https://github.com
+    url: https://github.com/khcrysalis/ZsignSwift.git
     branch: main
 
 targets:
@@ -30,5 +30,5 @@ targets:
         CURRENT_PROJECT_VERSION: "2"
         TARGETED_DEVICE_FAMILY: "1"
     dependencies:
-      - package: ZIPFoundation
+      - package: ZIPFoundationurl
       - package: ZsignSwift
