@@ -12,7 +12,6 @@ workflows:
           u2 = h + "khcrysalis/Zsign-Package.git"
           s = open("project.yml").read().replace("LINK_1", u1).replace("LINK_2", u2)
           open("project.yml", "w").write(s)
-          print(open("project.yml").read())
           '
       - name: Install XcodeGen
         script: brew install xcodegen
@@ -20,6 +19,7 @@ workflows:
         script: xcodegen generate
       - name: Build Unsigned App
         script: |
+          set -o pipefail
           xcodebuild clean build \
             -project MySigner.xcodeproj \
             -scheme MySigner \
@@ -28,7 +28,7 @@ workflows:
             -derivedDataPath build \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|SignerBridge" || (tail -n 35 build.log && exit 1)
       - name: Package IPA
         script: |
           mkdir -p Payload
