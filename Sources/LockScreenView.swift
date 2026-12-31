@@ -43,13 +43,6 @@ enum PasscodeButtonShape: String, CaseIterable, Identifiable, Codable {
     }
 }
 
-struct PasscodePresetConfig: Codable {
-    var passcode: String
-    var iconStyle: String
-    var buttonShape: String
-    var customTitle: String
-}
-
 struct LockScreenView: View {
     @EnvironmentObject var themeManager: ThemeManager
     @AppStorage("app_passcode_value") private var savedPasscode = "1234"
