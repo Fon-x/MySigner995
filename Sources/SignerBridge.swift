@@ -1,6 +1,6 @@
 import Foundation
 import ZIPFoundation
-import ZsignSwift
+import Zsign
 
 enum SignerError: LocalizedError {
     case appBundleNotFound
