@@ -143,4 +143,26 @@ struct DialerStudioView: View {
         let dir = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("DialerTheme")
         try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
 
-        for item in keys {
+                for item in keys {
+            let keyView = VStack(spacing: 4) {
+                Text(item.digit).font(.system(size: 56, weight: .bold)).foregroundColor(.white)
+                Image(systemName: style.filledSymbol).font(.system(size: 22)).foregroundColor(accent)
+            }
+            .frame(width: 220, height: 220)
+            .background(RoundedRectangle(cornerRadius: shape.cornerRadius * 2.8).fill(glass ? accent.opacity(0.22) : Color.white.opacity(0.12)))
+            .overlay(RoundedRectangle(cornerRadius: shape.cornerRadius * 2.8).stroke(accent, lineWidth: 4))
+
+            let safeName = item.digit == "*" ? "star" : (item.digit == "#" ? "hash" : item.digit)
+            if let data = ImageRenderer(content: keyView).uiImage?.pngData() {
+                try? data.write(to: dir.appendingPathComponent("dialer_\(safeName).png"))
+            }
+        }
+        let cleanName = themeName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "MyDialer" : themeName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let out = fm.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("\(cleanName).dialthm")
+        try? fm.removeItem(at: out)
+        try? fm.zipItem(at: dir, to: out, shouldKeepParent: false)
+        exportedURL = out
+        statusText = "Файл \(cleanName).dialthm готов!"
+    }
+}
+
