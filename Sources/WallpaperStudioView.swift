@@ -190,3 +190,5 @@ struct WallpaperStudioView: View {
                             }
 
                             Button(action: exportForPocketPoster) {
+                                HStack {
+                                    Spacer()
