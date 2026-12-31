@@ -165,4 +165,33 @@ struct WallpaperStudioView: View {
                 if let vid = videoURL { try fm.copyItem(at: vid, to: dir.appendingPathComponent("wallpaper.mp4")) }
                 let plist = try PropertyListSerialization.data(fromPropertyList: ["Generator": "MySigner v3.0", "Layers": layers.count], format: .xml, options: 0)
                 try plist.write(to: dir.appendingPathComponent("Wallpaper.plist"))
-                let out = fm.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Wallpaper_\(Int(Date().timeIntervalSince1970)).tendies")
+                let out = fm.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Wallpaper_\(Int(Date().timeIntervalSince1970)).tendies")                try? fm.removeItem(at: out)
+                try fm.zipItem(at: dir, to: out, shouldKeepParent: true)
+                await MainActor.run { tendiesURL = out; statusText = "Готово! Отправляй в Pocket Poster." }
+            } catch {
+                await MainActor.run { statusText = "Ошибка: \(error.localizedDescription)" }
+            }
+        }
+    }
+}
+
+struct WeatherParticleView: View {
+    let type: WeatherOverlayType
+    let accent: Color
+    var body: some View {
+        TimelineView(.animation) { timeline in
+            Canvas { context, size in
+                let t = timeline.date.timeIntervalSinceReferenceDate
+                for i in 0..<40 {
+                    let seed = Double(i) * 19.7
+                    let x = (sin(seed) * 0.5 + 0.5) * size.width
+                    let speed = type == .rain ? 260.0 : (type == .sparks ? 70.0 : 95.0)
+                    let y = (t * speed + seed * 30).truncatingRemainder(dividingBy: size.height)
+                    let rect = CGRect(x: x, y: type == .sparks ? size.height - y : y, width: type == .rain ? 2 : 4, height: type == .rain ? 12 : 4)
+                    context.fill(Path(ellipseIn: rect), with: .color(type == .sparks ? accent : .white.opacity(0.8)))
+                }
+            }
+        }
+    }
+}
+
