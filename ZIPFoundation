@@ -2,15 +2,12 @@ name: MySigner
 options:
   bundleIdPrefix: com.mysigner
   deploymentTarget:
-    iOS: "15.0"
+    iOS: "16.0"
 
 packages:
   ZIPFoundation:
     url: https://github.com
     from: 0.9.19
-  ZSign:
-    url: https://github.com
-    branch: main
 
 targets:
   MySigner:
@@ -23,10 +20,11 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.mysigner.app
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        INFOPLIST_KEY_CFBundleDisplayName: MySigner
-        CODE_SIGNING_ALLOWED: "NO"
-        CODE_SIGNING_REQUIRED: "NO"
-        CODE_SIGN_IDENTITY: ""
+        INFOPLIST_KEY_UIFileSharingEnabled: YES
+        INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
     dependencies:
       - package: ZIPFoundation
-      - package: ZSign
