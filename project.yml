@@ -32,4 +32,4 @@ targets:
     dependencies:
       - package: ZIPFoundation
       - package: ZsignPackage
-        product: ZsignSwift
+        product: Zsign
