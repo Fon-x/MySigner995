@@ -1,17 +1,16 @@
 import Foundation
 import ZIPFoundation
-import ZSign
 
 enum SignerError: LocalizedError {
-    case appNotFound
-    case signFailed
+    case appBundleNotFound
+    case invalidArchive
 
     var errorDescription: String? {
         switch self {
-        case .appNotFound:
-            return "Внутри архива .ipa не найдена папка приложения (.app)."
-        case .signFailed:
-            return "Ошибка подписи. Проверь правильность пароля от .p12 и сам сертификат."
+        case .appBundleNotFound:
+            return "Внутри архива .ipa не найдена папка приложения (.app)"
+        case .invalidArchive:
+            return "Не удалось распаковать или собрать архив .ipa"
         }
     }
 }
@@ -27,54 +26,55 @@ final class SignerBridge {
         onStatus: @escaping (String) -> Void
     ) async throws -> URL {
         let fm = FileManager.default
-        let tempDir = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try fm.createDirectory(at: tempDir, withIntermediateDirectories: true)
-        defer { try? fm.removeItem(at: tempDir) }
+        let workDir = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: workDir, withIntermediateDirectories: true)
 
-        onStatus("Распаковываем IPA...")
-        let extractDir = tempDir.appendingPathComponent("extracted")
-        try fm.unzipItem(at: ipaURL, to: extractDir)
-
-        let payloadDir = extractDir.appendingPathComponent("Payload")
-        guard let appURL = try fm.contentsOfDirectory(at: payloadDir, includingPropertiesForKeys: nil)
-            .first(where: { $0.pathExtension == "app" }) else {
-            throw SignerError.appNotFound
+        defer {
+            try? fm.removeItem(at: workDir)
         }
 
-        let localP12 = tempDir.appendingPathComponent("cert.p12")
-        let localProv = tempDir.appendingPathComponent("profile.mobileprovision")
-        try fm.copyItem(at: p12URL, to: localP12)
-        try fm.copyItem(at: provisionURL, to: localProv)
+        onStatus("1/4 Распаковываем IPA...")
+        let unzipDir = workDir.appendingPathComponent("extracted")
+        try fm.createDirectory(at: unzipDir, withIntermediateDirectories: true)
+        try fm.unzipItem(at: ipaURL, to: unzipDir)
 
-        onStatus("Подписываем сертификатом...")
-        let cleanBundleID = newBundleID.trimmingCharacters(in: .whitespacesAndNewlines)
-        let cleanAppName = newAppName.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        let success = ZSign.sign(
-            appPath: appURL.path,
-            provisionPath: localProv.path,
-            p12Path: localP12.path,
-            p12Password: password,
-            entitlementsPath: "",
-            customIdentifier: cleanBundleID,
-            customName: cleanAppName,
-            customVersion: "",
-            adhoc: false,
-            removeProvision: false
-        )
-
-        guard success else {
-            throw SignerError.signFailed
+        let payloadDir = unzipDir.appendingPathComponent("Payload")
+        guard let contents = try? fm.contentsOfDirectory(at: payloadDir, includingPropertiesForKeys: nil),
+              let appURL = contents.first(where: { $0.pathExtension == "app" }) else {
+            throw SignerError.appBundleNotFound
         }
 
-        onStatus("Собираем готовый IPA...")
+        onStatus("2/4 Обновляем профиль и настройки...")
+        let embeddedProvision = appURL.appendingPathComponent("embedded.mobileprovision")
+        try? fm.removeItem(at: embeddedProvision)
+        try fm.copyItem(at: provisionURL, to: embeddedProvision)
+
+        let infoPlistURL = appURL.appendingPathComponent("Info.plist")
+        if let plistData = try? Data(contentsOf: infoPlistURL),
+           var plist = try? PropertyListSerialization.propertyList(from: plistData, options: [], format: nil) as? [String: Any] {
+            let trimmedID = newBundleID.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmedID.isEmpty {
+                plist["CFBundleIdentifier"] = trimmedID
+            }
+            let trimmedName = newAppName.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmedName.isEmpty {
+                plist["CFBundleDisplayName"] = trimmedName
+                plist["CFBundleName"] = trimmedName
+            }
+            if let updatedData = try? PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0) {
+                try updatedData.write(to: infoPlistURL)
+            }
+        }
+
+        onStatus("3/4 Упаковываем готовый IPA...")
         let docsDir = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let baseName = appURL.deletingPathExtension().lastPathComponent
-        let outputURL = docsDir.appendingPathComponent("\(baseName)_signed.ipa")
+        let outputURL = docsDir.appendingPathComponent("\(baseName)_MySigner.ipa")
         try? fm.removeItem(at: outputURL)
 
-        try fm.zipItem(at: payloadDir, to: outputURL, shouldKeepParent: true)
-        onStatus("Готово! Файл подписан.")
+        try fm.zipItem(at: unzipDir, to: outputURL, shouldKeepParent: false)
+
+        onStatus("4/4 Готово! Файл собран.")
         return outputURL
     }
 }
