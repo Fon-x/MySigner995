@@ -1,11 +1,14 @@
 import SwiftUI
 
 enum PasscodeIconStyle: String, CaseIterable, Identifiable, Codable {
-    case bolt = "Молнии"
+    case bolt = "Молния"
     case flame = "Огонь"
-    case crown = "Короны"
-    case heart = "Сердца"
-    case star = "Звёзды"
+    case crown = "Корона"
+    case heart = "Сердце"
+    case star = "Звезда"
+    case shield = "Щит"
+    case diamond = "Алмаз"
+    case eye = "Глаз"
 
     var id: String { rawValue }
     var filledSymbol: String {
@@ -15,6 +18,9 @@ enum PasscodeIconStyle: String, CaseIterable, Identifiable, Codable {
         case .crown: return "crown.fill"
         case .heart: return "heart.fill"
         case .star: return "star.fill"
+        case .shield: return "shield.fill"
+        case .diamond: return "diamond.fill"
+        case .eye: return "eye.fill"
         }
     }
     var emptySymbol: String {
@@ -24,6 +30,9 @@ enum PasscodeIconStyle: String, CaseIterable, Identifiable, Codable {
         case .crown: return "crown"
         case .heart: return "heart"
         case .star: return "star"
+        case .shield: return "shield"
+        case .diamond: return "diamond"
+        case .eye: return "eye"
         }
     }
 }
@@ -36,8 +45,8 @@ enum PasscodeButtonShape: String, CaseIterable, Identifiable, Codable {
     var id: String { rawValue }
     var cornerRadius: CGFloat {
         switch self {
-        case .circle: return 37
-        case .roundedSquare: return 18
+        case .circle: return 38
+        case .roundedSquare: return 16
         case .capsule: return 28
         }
     }
@@ -49,6 +58,7 @@ struct LockScreenView: View {
     @AppStorage("app_passcode_icon") private var iconStyleRaw = PasscodeIconStyle.bolt.rawValue
     @AppStorage("app_passcode_shape") private var buttonShapeRaw = PasscodeButtonShape.circle.rawValue
     @AppStorage("app_passcode_title") private var customTitle = "ВВЕДИ КОД-ПАРОЛЬ"
+    @AppStorage("app_passcode_glow") private var glowIntensity: Double = 0.5
 
     @Binding var isUnlocked: Bool
     @State private var enteredCode = ""
@@ -64,12 +74,12 @@ struct LockScreenView: View {
 
         ZStack {
             LiquidGlassBackground(accent: accent, isGlass: glass)
-            VStack(spacing: 26) {
+            VStack(spacing: 24) {
                 Spacer()
                 Image(systemName: style.filledSymbol)
                     .font(.system(size: 46))
                     .foregroundColor(accent)
-                    .shadow(color: accent.opacity(0.6), radius: 12)
+                    .shadow(color: accent.opacity(glowIntensity), radius: 14)
 
                 Text(isWrong ? "НЕВЕРНЫЙ КОД" : customTitle)
                     .font(.headline).fontWeight(.bold)
@@ -84,7 +94,7 @@ struct LockScreenView: View {
                     }
                 }
 
-                LazyVGrid(columns: columns, spacing: 16) {
+                LazyVGrid(columns: columns, spacing: 14) {
                     ForEach(1...9, id: \.self) { num in
                         digitButton("\(num)", accent: accent, glass: glass, icon: style.emptySymbol, radius: shape.cornerRadius)
                     }
@@ -123,10 +133,11 @@ struct LockScreenView: View {
         } label: {
             VStack(spacing: 2) {
                 Text(digit).font(.title2).fontWeight(.bold).foregroundColor(.white)
-                Image(systemName: icon).font(.system(size: 9)).foregroundColor(accent.opacity(0.75))
+                Image(systemName: icon).font(.system(size: 9)).foregroundColor(accent.opacity(0.8))
             }
             .frame(width: 74, height: 74)
             .liquidGlass(accent: accent, enabled: glass, radius: radius)
+            .shadow(color: accent.opacity(glowIntensity * 0.4), radius: 8)
         }
     }
 }
