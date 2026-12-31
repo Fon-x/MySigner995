@@ -4,6 +4,16 @@ workflows:
     max_build_duration: 30
     instance_type: mac_mini_m2
     scripts:
+      - name: Fix Package URLs
+        script: |
+          python3 -c '
+          h = "https://" + "github" + ".com/"
+          u1 = h + "weichsel/ZIPFoundation.git"
+          u2 = h + "khcrysalis/Zsign-Package.git"
+          s = open("project.yml").read().replace("LINK_1", u1).replace("LINK_2", u2)
+          open("project.yml", "w").write(s)
+          print(open("project.yml").read())
+          '
       - name: Install XcodeGen
         script: brew install xcodegen
       - name: Generate Xcode Project
