@@ -25,10 +25,8 @@ enum AppThemeOption: String, CaseIterable, Identifiable {
 
     var buttonTextColor: Color {
         switch self {
-        case .monoWhite, .cyberYellow, .iceCyan, .matrixGreen, .sunsetOrange:
-            return .black
-        case .ultraViolet, .crimsonRed:
-            return .white
+        case .monoWhite, .cyberYellow, .iceCyan, .matrixGreen, .sunsetOrange: return .black
+        case .ultraViolet, .crimsonRed: return .white
         }
     }
 }
@@ -39,10 +37,7 @@ final class ThemeManager: ObservableObject {
 
     var current: AppThemeOption {
         get { AppThemeOption(rawValue: selectedThemeRaw) ?? .monoWhite }
-        set {
-            selectedThemeRaw = newValue.rawValue
-            objectWillChange.send()
-        }
+        set { selectedThemeRaw = newValue.rawValue; objectWillChange.send() }
     }
 }
 
@@ -55,45 +50,17 @@ struct LiquidGlassModifier: ViewModifier {
     func body(content: Content) -> some View {
         if isEnabled {
             content
-                .background(
-                    ZStack {
-                        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                            .fill(.ultraThinMaterial)
-                        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [
-                                        accent.opacity(isHighlighted ? 0.22 : 0.08),
-                                        Color.white.opacity(0.02),
-                                        accent.opacity(0.05)
-                                    ],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                    }
-                )
+                .background(.ultraThinMaterial)
+                .background(accent.opacity(isHighlighted ? 0.16 : 0.05))
+                .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .strokeBorder(
-                            LinearGradient(
-                                colors: [
-                                    Color.white.opacity(isHighlighted ? 0.65 : 0.35),
-                                    accent.opacity(isHighlighted ? 0.8 : 0.2),
-                                    Color.white.opacity(0.08)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: isHighlighted ? 1.6 : 1.0
-                        )
+                        .stroke(isHighlighted ? accent : Color.white.opacity(0.25), lineWidth: isHighlighted ? 1.5 : 1)
                 )
         } else {
             content
-                .background(
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(Color.white.opacity(isHighlighted ? 0.14 : 0.07))
-                )
+                .background(Color.white.opacity(isHighlighted ? 0.14 : 0.07))
+                .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                         .stroke(isHighlighted ? accent : Color.clear, lineWidth: 1.5)
@@ -110,16 +77,8 @@ struct LiquidGlassBackground: View {
         ZStack {
             Color.black.ignoresSafeArea()
             if isGlass {
-                Circle()
-                    .fill(accent.opacity(0.22))
-                    .frame(width: 280, height: 280)
-                    .blur(radius: 75)
-                    .offset(x: -110, y: -230)
-                Circle()
-                    .fill(accent.opacity(0.16))
-                    .frame(width: 240, height: 240)
-                    .blur(radius: 80)
-                    .offset(x: 130, y: 210)
+                Circle().fill(accent.opacity(0.2)).frame(width: 260, height: 260).blur(radius: 75).offset(x: -100, y: -220)
+                Circle().fill(accent.opacity(0.15)).frame(width: 220, height: 220).blur(radius: 75).offset(x: 120, y: 200)
             }
         }
         .ignoresSafeArea()
@@ -128,6 +87,6 @@ struct LiquidGlassBackground: View {
 
 extension View {
     func liquidGlass(accent: Color, enabled: Bool, highlighted: Bool = false, radius: CGFloat = 16) -> some View {
-        self.modifier(LiquidGlassModifier(accent: accent, isEnabled: enabled, isHighlighted: highlighted, cornerRadius: radius))
+        modifier(LiquidGlassModifier(accent: accent, isEnabled: enabled, isHighlighted: highlighted, cornerRadius: radius))
     }
 }
