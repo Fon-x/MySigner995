@@ -45,44 +45,28 @@ final class SignerBridge {
             throw SignerError.appBundleNotFound
         }
 
-        onStatus("2/4 Обновляем Info.plist и настройки...")
-        let infoPlistURL = appURL.appendingPathComponent("Info.plist")
-        var finalBundleID = "com.mysigner.signed"
+        onStatus("2/4 Подготавливаем параметры...")
+        let trimmedID = newBundleID.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedName = newAppName.trimmingCharacters(in: .whitespacesAndNewlines)
 
-        if let plistData = try? Data(contentsOf: infoPlistURL),
-           var plist = try? PropertyListSerialization.propertyList(from: plistData, options: [], format: nil) as? [String: Any] {
-            if let currentID = plist["CFBundleIdentifier"] as? String {
-                finalBundleID = currentID
-            }
-            let trimmedID = newBundleID.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmedID.isEmpty {
-                plist["CFBundleIdentifier"] = trimmedID
-                finalBundleID = trimmedID
-            }
-            let trimmedName = newAppName.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmedName.isEmpty {
-                plist["CFBundleDisplayName"] = trimmedName
-                plist["CFBundleName"] = trimmedName
-            }
-            if let updatedData = try? PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0) {
-                try updatedData.write(to: infoPlistURL)
+        onStatus("3/4 Криптографическая подпись ZSign...")
+        let signSuccess: Bool = await withCheckedContinuation { continuation in
+            Zsign.sign(
+                appPath: appURL.path,
+                provisionPath: provisionURL.path,
+                p12Path: p12URL.path,
+                p12Password: password,
+                entitlementsPath: "",
+                customIdentifier: trimmedID,
+                customName: trimmedName,
+                customVersion: ""
+            ) { success, _ in
+                continuation.resume(returning: success)
             }
         }
 
-        onStatus("3/4 Криптографическая подпись ZSign...")
-        let signSuccess = Zsign.sign(
-            appPath: appURL.path,
-            provisionPath: provisionURL.path,
-            p12Path: p12URL.path,
-            p12Password: password,
-            entitlementsPath: "",
-            customIdentifier: finalBundleID,
-            customName: newAppName.trimmingCharacters(in: .whitespacesAndNewlines),
-            customVersion: ""
-        )
-
         if !signSuccess {
-            throw SignerError.signFailed("Проверь пароль от .p12 или совместимость сертификата")
+            throw SignerError.signFailed("Неверный пароль от .p12 или сертификат отозван")
         }
 
         onStatus("4/4 Упаковываем подписанный IPA...")
