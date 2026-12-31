@@ -165,7 +165,8 @@ struct WallpaperStudioView: View {
                 if let vid = videoURL { try fm.copyItem(at: vid, to: dir.appendingPathComponent("wallpaper.mp4")) }
                 let plist = try PropertyListSerialization.data(fromPropertyList: ["Generator": "MySigner v3.0", "Layers": layers.count], format: .xml, options: 0)
                 try plist.write(to: dir.appendingPathComponent("Wallpaper.plist"))
-                let out = fm.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Wallpaper_\(Int(Date().timeIntervalSince1970)).tendies")                try? fm.removeItem(at: out)
+                let out = fm.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Wallpaper_\(Int(Date().timeIntervalSince1970)).tendies")
+                try? fm.removeItem(at: out)
                 try fm.zipItem(at: dir, to: out, shouldKeepParent: true)
                 await MainActor.run { tendiesURL = out; statusText = "Готово! Отправляй в Pocket Poster." }
             } catch {
