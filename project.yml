@@ -6,10 +6,10 @@ options:
 
 packages:
   ZIPFoundation:
-    url: https://github.com
+    url: LINK_1
     from: 0.9.19
   ZsignPackage:
-    url: https://github.com
+    url: LINK_2
     branch: package
 
 targets:
