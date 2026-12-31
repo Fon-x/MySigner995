@@ -60,7 +60,7 @@ final class SignerBridge {
                 customIdentifier: trimmedID,
                 customName: trimmedName,
                 customVersion: ""
-            ) { success, _ in
+            ) { success in
                 continuation.resume(returning: success)
             }
         }
