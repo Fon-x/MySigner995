@@ -66,8 +66,8 @@ workflows:
             -derivedDataPath build \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:" || true
-          test -d build/Build/Products/Release-iphoneos/MySigner.app
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:" && exit 1 || true
+          test -f build/Build/Products/Release-iphoneos/MySigner.app/MySigner
       - name: Package IPA
         script: |
           mkdir -p Payload
